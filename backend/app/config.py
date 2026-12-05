@@ -17,6 +17,7 @@ def _load_env_file(env_path: Path) -> None:
 
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+PROJECT_ROOT = BASE_DIR.parent
 _load_env_file(BASE_DIR / ".env")
 
 
@@ -27,8 +28,9 @@ class Settings:
     api_prefix: str
     allowed_origins: List[str]
     max_image_size_bytes: int
-    use_mock_model: bool
+    ml_root: Path
     model_path: Path
+    class_map_path: Path
     diseases_data_path: Path
 
 
@@ -38,9 +40,12 @@ def get_settings() -> Settings:
     )
     origins = [origin.strip() for origin in raw_origins.split(",") if origin.strip()]
     max_mb = float(os.getenv("MAX_IMAGE_SIZE_MB", "5"))
-    use_mock = os.getenv("USE_MOCK_MODEL", "true").lower() in {"1", "true", "yes"}
+
     model_rel_path = os.getenv(
-        "MODEL_PATH", "app/ml/weights/plantcare_mobilenetv2.keras"
+        "MODEL_PATH", "../ml/model/plantcare_model.keras"
+    )
+    class_map_rel_path = os.getenv(
+        "CLASS_MAP_PATH", "../ml/model/class_names.json"
     )
 
     return Settings(
@@ -49,8 +54,9 @@ def get_settings() -> Settings:
         api_prefix=os.getenv("API_PREFIX", "/api"),
         allowed_origins=origins,
         max_image_size_bytes=int(max_mb * 1024 * 1024),
-        use_mock_model=use_mock,
-        model_path=BASE_DIR / model_rel_path,
+        ml_root=PROJECT_ROOT / "ml",
+        model_path=(BASE_DIR / model_rel_path).resolve(),
+        class_map_path=(BASE_DIR / class_map_rel_path).resolve(),
         diseases_data_path=BASE_DIR / "app" / "data" / "diseases.json",
     )
 

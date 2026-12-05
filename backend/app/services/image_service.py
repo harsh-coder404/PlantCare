@@ -13,7 +13,7 @@ ALLOWED_MIME_TYPES = {
 }
 
 ALLOWED_PIL_FORMATS = {"JPEG", "PNG", "WEBP"}
-MOBILENET_INPUT_SIZE = (224, 224)
+MOBILENET_INPUT_SIZE = (160, 160)
 
 
 def validate_plant_type(plant_type: str) -> SupportedPlantType:

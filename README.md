@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 # PlantCare — Intelligent Plant Management & Leaf Disease Detection
 
 **PlantCare** is a full-stack web application designed for monitoring crop health, organizing plant specimens, and detecting foliar diseases from leaf photographs. Built with a modern botanical SaaS interface and a modular **FastAPI** backend, PlantCare streamlines plant inventory tracking, diagnostic leaf scanning, symptom inspection, and actionable prevention guidance.
@@ -46,7 +45,7 @@ PlantCare currently targets six foliar health and disease classes across **Tomat
 | :--- | :--- |
 | **Frontend** | React 19, Vite, Tailwind CSS v4, React Router, Lucide React, Recharts |
 | **Backend** | Python, FastAPI, Uvicorn, Pydantic, Pillow, `python-multipart` |
-| **ML Pipeline** | Modular classifier architecture (`224 × 224` RGB preprocessing, MobileNetV2 / PlantVillage-ready) |
+| **ML Pipeline** | TensorFlow / Keras MobileNetV2 (`160 × 160` RGB, 6-class PlantVillage classifier) |
 
 ---
 
@@ -88,7 +87,7 @@ plantcare/
 
 ### Prerequisites
 - **Node.js** 18+ and **npm**
-- **Python** 3.10+
+- **Python** 3.10–3.13 (3.12 recommended)
 
 ### 1. Run the FastAPI Backend
 
@@ -176,9 +175,5 @@ Sample JSON response:
 
 The backend isolates machine learning responsibilities inside `backend/app/ml/`:
 - **`model_loader.py`**: Loads model weights once during FastAPI `lifespan` startup so inference requests never reload the model.
-- **`image_service.py`**: Validates uploaded payloads with Pillow and converts inputs into standardized `224 × 224` RGB images tailored for **MobileNetV2**.
+- **`image_service.py`**: Validates uploaded payloads with Pillow and converts inputs into standardized `160 × 160` RGB images tailored for **MobileNetV2**.
 - **`classifier.py`**: Encapsulates classification behind a stable interface, allowing a trained TensorFlow/Keras MobileNetV2 model (trained on the PlantVillage dataset) to be plugged in seamlessly without modifying API routes or frontend contracts.
-=======
-# PlantCare
-An application to detect disease using plant leaves image
->>>>>>> f89ebac0c50357f564fa7b6469f3363b3e1750f5

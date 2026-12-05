@@ -1,0 +1,43 @@
+# =========================================================
+# PlantCare — Git Ignore Rules
+# Keeps raw datasets, generated ML reports, virtual envs,
+# build artifacts, and local environment secrets out of Git.
+# =========================================================
+
+# --- ML Datasets, Reports, Plots & Generated Splits ---
+ml/dataset/
+ml/results/
+confusion_matrix.png
+training_history.png
+evaluation_results*.json
+training_history*.json
+classification_report*.txt
+test_split*.json
+
+# --- Python & Virtual Environments ---
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+
+# --- Node / Vite Frontend Build Artifacts ---
+node_modules/
+dist/
+.vite/
+*.local
+
+# --- Local Environment Files (keep .env.example tracked) ---
+.env
+.env.local
+.env.*.local
+
+# --- Logs & OS / Editor Files ---
+*.log
+.DS_Store
+Thumbs.db
+desktop.ini

@@ -12,8 +12,7 @@ router = APIRouter(tags=["Predictions"])
     summary="Predict Leaf Disease",
     description=(
         "Accepts a leaf image (JPEG, PNG, or WEBP) and plant_type ('Tomato' or 'Potato') "
-        "via multipart/form-data. Currently returns an explicitly labelled mock prediction "
-        "(is_mock: true) until the MobileNetV2 CNN model is integrated."
+        "via multipart/form-data and runs inference using the trained MobileNetV2 CNN model."
     ),
 )
 async def predict_disease(

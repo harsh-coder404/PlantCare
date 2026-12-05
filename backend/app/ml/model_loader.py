@@ -1,82 +1,67 @@
 import logging
-from typing import Any, Optional, Tuple
+import sys
+from typing import Optional
 
 from app.config import settings
 
 logger = logging.getLogger("plantcare.ml")
 
-# Six-class PlantVillage subset targeted by MobileNetV2
-PLANTVILLAGE_CLASSES: Tuple[str, ...] = (
-    "Tomato Healthy",
-    "Tomato Early Blight",
-    "Tomato Late Blight",
-    "Potato Healthy",
-    "Potato Early Blight",
-    "Potato Late Blight",
-)
+# Ensure ml/ package (training.preprocessing, inference.classifier) is importable
+ml_root_str = str(settings.ml_root)
+if ml_root_str not in sys.path:
+    sys.path.insert(0, ml_root_str)
 
-TARGET_IMAGE_SIZE: Tuple[int, int] = (224, 224)
+from inference.classifier import ModelNotReadyError, PlantCareClassifier  # noqa: E402
 
 
 class ModelLoader:
     """
     Singleton model registry loaded once during FastAPI application startup.
-    Avoids reloading weights on every prediction request.
+    Never falls back silently to mock predictions when the trained model is missing.
     """
 
     def __init__(self) -> None:
-        self._model: Optional[Any] = None
-        self._is_mock: bool = True
-        self._loaded: bool = False
+        self._classifier: Optional[PlantCareClassifier] = None
+        self._load_error: Optional[str] = None
 
     @property
-    def model(self) -> Optional[Any]:
-        return self._model
+    def classifier(self) -> Optional[PlantCareClassifier]:
+        return self._classifier
 
     @property
-    def is_mock(self) -> bool:
-        return self._is_mock
+    def is_ready(self) -> bool:
+        return self._classifier is not None and self._classifier.is_loaded
 
     @property
-    def is_loaded(self) -> bool:
-        return self._loaded
+    def load_error(self) -> Optional[str]:
+        return self._load_error
 
     def load(self) -> None:
-        """
-        Load the trained MobileNetV2 model once at startup when USE_MOCK_MODEL=false
-        and the model artifact exists; otherwise stay in explicit mock mode.
-        """
-        if self._loaded:
+        """Load the trained MobileNetV2 model and class map once at startup."""
+        if self.is_ready:
             return
 
-        if settings.use_mock_model:
-            logger.info("USE_MOCK_MODEL=true; running PlantCare classifier in mock mode.")
-            self._model = None
-            self._is_mock = True
-            self._loaded = True
-            return
-
-        if not settings.model_path.is_file():
-            logger.warning(
-                "Model artifact not found at %s; falling back to mock mode.",
-                settings.model_path,
-            )
-            self._model = None
-            self._is_mock = True
-            self._loaded = True
-            return
-
-        # Future TensorFlow/Keras integration:
-        # import tensorflow as tf
-        # self._model = tf.keras.models.load_model(settings.model_path)
-        # self._is_mock = False
-        logger.info(
-            "TensorFlow inference not yet enabled; keeping mock mode active for %s.",
-            settings.model_path,
+        candidate = PlantCareClassifier(
+            model_path=settings.model_path,
+            class_map_path=settings.class_map_path,
         )
-        self._model = None
-        self._is_mock = True
-        self._loaded = True
+        try:
+            candidate.load()
+            self._classifier = candidate
+            self._load_error = None
+            logger.info(
+                "Loaded MobileNetV2 model from %s (%d classes).",
+                settings.model_path,
+                len(candidate.classes),
+            )
+        except ModelNotReadyError as exc:
+            self._classifier = None
+            self._load_error = str(exc)
+            logger.warning("Trained CNN model is not available: %s", exc)
+        except Exception as exc:
+            self._classifier = None
+            self._load_error = f"Failed to load trained CNN model: {exc}"
+            logger.exception("Unexpected error while loading MobileNetV2 model.")
 
 
 model_loader = ModelLoader()

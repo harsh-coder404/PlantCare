@@ -96,7 +96,11 @@ export function DiseaseDetectionPage() {
     setApiError(null);
 
     if (!selectedPlant) {
-      setApiError('Please select a plant specimen before running disease detection.');
+      setApiError({
+        title: 'Plant Selection Required',
+        message: 'Please select a plant specimen before running disease detection.',
+        isServiceIssue: false,
+      });
       return;
     }
 
@@ -121,10 +125,17 @@ export function DiseaseDetectionPage() {
 
       navigate('/result', { state: { prediction: recorded } });
     } catch (err) {
-      setApiError(
-        err?.message ||
-          `Unable to reach the FastAPI prediction endpoint at ${API_BASE_URL}/api/predict.`
-      );
+      const isServiceIssue =
+        Boolean(err?.isNetworkError) || err?.status === 503 || !err?.status;
+      setApiError({
+        title: isServiceIssue
+          ? 'Prediction Service Unavailable'
+          : 'Prediction Could Not Be Completed',
+        message:
+          err?.message ||
+          `Unable to reach the FastAPI prediction endpoint at ${API_BASE_URL}/api/predict.`,
+        isServiceIssue,
+      });
       refreshBackendHealth();
     } finally {
       setIsSubmitting(false);
@@ -279,30 +290,40 @@ export function DiseaseDetectionPage() {
             className="rounded-2xl border border-rose-200 bg-rose-50 p-4 space-y-3"
           >
             <div className="flex items-start gap-3">
-              <ServerCrash className="h-5 w-5 text-rose-600 shrink-0 mt-0.5" />
+              {apiError.isServiceIssue ? (
+                <ServerCrash className="h-5 w-5 text-rose-600 shrink-0 mt-0.5" />
+              ) : (
+                <AlertCircle className="h-5 w-5 text-rose-600 shrink-0 mt-0.5" />
+              )}
               <div className="min-w-0 flex-1">
                 <h3 className="text-sm font-semibold text-rose-900">
-                  Prediction Service Unavailable
+                  {apiError.title}
                 </h3>
-                <p className="mt-1 text-xs text-rose-800 leading-relaxed">{apiError}</p>
-                <p className="mt-2 text-[11px] text-rose-700">
-                  Configured endpoint:{' '}
-                  <code className="rounded bg-rose-100 px-1.5 py-0.5 font-mono">
-                    POST {API_BASE_URL}/api/predict
-                  </code>
+                <p className="mt-1 text-xs text-rose-800 leading-relaxed">
+                  {apiError.message}
                 </p>
+                {apiError.isServiceIssue && (
+                  <p className="mt-2 text-[11px] text-rose-700">
+                    Configured endpoint:{' '}
+                    <code className="rounded bg-rose-100 px-1.5 py-0.5 font-mono">
+                      POST {API_BASE_URL}/api/predict
+                    </code>
+                  </p>
+                )}
               </div>
             </div>
-            <div className="flex items-center gap-2 pl-8">
-              <button
-                type="button"
-                onClick={refreshBackendHealth}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-rose-300 bg-white px-3 py-1.5 text-xs font-semibold text-rose-800 hover:bg-rose-100 transition-colors"
-              >
-                <RefreshCw className="h-3.5 w-3.5" />
-                Check Backend Connection
-              </button>
-            </div>
+            {apiError.isServiceIssue && (
+              <div className="flex items-center gap-2 pl-8">
+                <button
+                  type="button"
+                  onClick={refreshBackendHealth}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-rose-300 bg-white px-3 py-1.5 text-xs font-semibold text-rose-800 hover:bg-rose-100 transition-colors"
+                >
+                  <RefreshCw className="h-3.5 w-3.5" />
+                  Check Backend Connection
+                </button>
+              </div>
+            )}
           </div>
         )}
 
